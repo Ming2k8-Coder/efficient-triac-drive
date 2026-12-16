@@ -1,0 +1,30 @@
+"area:core":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "core/**"
+
+"area:bsp":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "target_stm32f072/**"
+
+"area:tests":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tests/**"
+
+"area:tools":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tools/**"
+
+"area:docs":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "*.md"
+
+"area:ci":
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"

@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+      - ".gitignore"
+      - "LICENSE"
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  c-tests:
+    name: C99 Build & CTest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Configure & Build with -Werror
+        run: |
+          cmake -B build -DBUILD_TESTS=ON -DCMAKE_C_FLAGS="-Werror"
+          cmake --build build
+
+      - name: Run CTest
+        run: ctest --test-dir build --output-on-failure
+
+  python-sim:
+    name: Python Simulation & Syntax
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Compile Python scripts
+        run: python3 -m py_compile tests/run_simulation.py tools/triac_gui_simulator.py
+
+      - name: Run mathematical verification suite
+        run: python3 tests/run_simulation.py
+
+  quality-gate:
+    name: Quality Gate
+    needs: [c-tests, python-sim]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirm Every Gate Passed
+        env:
+          C_TESTS: ${{ needs.c-tests.result }}
+          PYTHON_SIM: ${{ needs.python-sim.result }}
+        run: |
+          failed=0
+          for entry in "c-tests:${C_TESTS}" "python-sim:${PYTHON_SIM}"; do
+            name="${entry%%:*}"
+            result="${entry#*:}"
+            echo "${name}: ${result}"
+            if [ "${result}" != "success" ]; then
+              echo "::error::${name} did not succeed (${result})"
+              failed=1
+            fi
+          done
+          exit "${failed}"

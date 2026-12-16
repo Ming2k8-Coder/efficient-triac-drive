@@ -1,0 +1,32 @@
+name: Research / Feature Proposal
+description: Propose a new modulation topology, loss model, simulation feature, or MCU reference example
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Research Area
+      options:
+        - Gate-Drive Topology / OPM Pulse Timing
+        - Sigma-Delta / Flicker / Harmonic Modeling
+        - ZCD Filtering / Grid Frequency Tracking
+        - Simulation / GUI / Plotting
+        - Reference Target Example
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation & Theoretical Background
+      placeholder: Explain the power electronics motivation, standard (e.g., IEC 61000-3-2/3-3), or efficiency goal.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design / Equations / Verification Plan
+      placeholder: Outline the C99/Python implementation and validation criteria.
+    validations:
+      required: true

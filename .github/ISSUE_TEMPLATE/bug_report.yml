@@ -1,0 +1,30 @@
+name: Bug Report
+description: Report a bug in triac_core, STM32 BSP, simulation tests, or GUI simulator
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - core/ (Modulator / ZCD Filter)
+        - target_stm32f072/ (OPM / EXTI BSP)
+        - tests/ (CTest / Python Simulation)
+        - tools/ (Tkinter GUI Simulator)
+        - docs/ / CMake / CI
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description & Steps to Reproduce
+      placeholder: Describe the issue, setpoint/frequency conditions, and expected vs actual behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Compiler / Test / Oscilloscope Logs
+      render: shell

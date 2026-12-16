@@ -1,5 +1,8 @@
 # Research-Grade Dual-Zone AC TRIAC Driver with Zero-DC Bias Integral Cycle Control
 
+[![CI](https://github.com/Ming2k8-Coder/efficient-triac-drive/actions/workflows/ci.yml/badge.svg)](https://github.com/Ming2k8-Coder/efficient-triac-drive/actions/workflows/ci.yml)
+[![Security Scan](https://github.com/Ming2k8-Coder/efficient-triac-drive/actions/workflows/security.yml/badge.svg)](https://github.com/Ming2k8-Coder/efficient-triac-drive/actions/workflows/security.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![C99](https://img.shields.io/badge/Language-C99-blue.svg)](https://en.wikipedia.org/wiki/C99)
 [![Target](https://img.shields.io/badge/Target-STM32F072%20(Cortex--M0)-brightgreen.svg)](https://www.st.com/en/microcontrollers-microprocessors/stm32f072.html)
 [![Power Factor](https://img.shields.io/badge/Displacement%20PF-1.0-orange.svg)]()
@@ -164,7 +167,7 @@ $$\text{GateFire}(h) = C_k \quad \forall h \in \{0, 1\}$$
 **3. Net Integral Charge Balance:**
 $$\Delta Q_k = C_k \cdot \left[ \int_{0}^{\pi/\omega} \frac{V_{\text{peak}}}{R}\sin(\omega t)\,dt + \int_{\pi/\omega}^{2\pi/\omega} \frac{V_{\text{peak}}}{R}\sin(\omega t)\,dt \right] = C_k \left[ \frac{2 V_{\text{peak}}}{\omega R} - \frac{2 V_{\text{peak}}}{\omega R} \right] \equiv 0$$
 
-For complete mathematical derivations and Fourier spectrum proofs, refer to [docs/theoretical_derivation.md](file:///d:/Projects/EfficientTriacDrive/docs/theoretical_derivation.md).
+For complete mathematical derivations and Fourier spectrum proofs, refer to [docs/theoretical_derivation.md](docs/theoretical_derivation.md).
 
 ---
 
