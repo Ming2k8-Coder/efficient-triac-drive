@@ -1,11 +1,41 @@
 /**
  * @file    triac_modulator.c
- * @brief   Implementation of DC-neutral integral cycle control engine.
+ * @brief   Implementation of DC-neutral, phase-interleaved integral cycle control engine.
  * @author  Principal Embedded Power Electronics Researcher
  * @date    2026
  */
 
 #include "triac_modulator.h"
+
+/**
+ * @brief  Computes the deterministic phase-interleaving accumulator seed for a channel.
+ *
+ * Distributing initial accumulator phases across [0, TRIAC_POWER_SCALE) prevents
+ * multi-zone resistive loads from firing simultaneously on the same AC cycles,
+ * cutting peak aggregate current and reducing IEC 61000-3-3 voltage flicker (Pst).
+ */
+static int32_t triac_channel_phase_seed(uint8_t channel_idx) {
+    return (int32_t)(((uint32_t)channel_idx * TRIAC_POWER_SCALE) / TRIAC_NUM_ZONES);
+}
+
+/**
+ * @brief  Computes the phase-locked idle accumulator so a channel re-entering
+ *         modulation from 0% or 100% remains interleaved with the active zone.
+ */
+static int32_t triac_channel_idle_phase(const TriacDualZone_t *dz, uint8_t ch) {
+    int32_t offset = triac_channel_phase_seed(ch);
+    if (ch == 0U) {
+        if ((TRIAC_NUM_ZONES > 1U) &&
+            (dz->channels[1].shadow_power > 0U) &&
+            (dz->channels[1].shadow_power < TRIAC_POWER_SCALE)) {
+            int32_t peer_offset = triac_channel_phase_seed(1U);
+            return (dz->channels[1].accumulator + ((int32_t)TRIAC_POWER_SCALE - peer_offset)) %
+                   (int32_t)TRIAC_POWER_SCALE;
+        }
+        return 0;
+    }
+    return (dz->channels[0].accumulator + offset) % (int32_t)TRIAC_POWER_SCALE;
+}
 
 void TriacModulator_Init(TriacDualZone_t *dz) {
     if (dz == NULL) {
@@ -19,7 +49,7 @@ void TriacModulator_Init(TriacDualZone_t *dz) {
     for (uint8_t ch = 0U; ch < TRIAC_NUM_ZONES; ch++) {
         dz->channels[ch].target_power = 0U;
         dz->channels[ch].shadow_power = 0U;
-        dz->channels[ch].accumulator  = 0;
+        dz->channels[ch].accumulator  = triac_channel_phase_seed(ch);
         dz->channels[ch].cycle_active = false;
         dz->channels[ch].cycles_fired = 0U;
         dz->channels[ch].cycles_total = 0U;
@@ -93,15 +123,15 @@ void TriacModulator_StepZCD(TriacDualZone_t *dz, bool gate_out[TRIAC_NUM_ZONES])
             p_ch->shadow_power = p_ch->target_power;
             p_ch->cycles_total++;
 
-            /* Corner Case: 0% power -> Always OFF, clear accumulator */
+            /* Corner Case: 0% power -> Always OFF, track interleaved phase */
             if (p_ch->shadow_power == 0U) {
                 p_ch->cycle_active = false;
-                p_ch->accumulator  = 0;
+                p_ch->accumulator  = triac_channel_idle_phase(dz, ch);
             }
-            /* Corner Case: 100% power -> Always ON, hold accumulator at 0 */
+            /* Corner Case: 100% power -> Always ON, track interleaved phase */
             else if (p_ch->shadow_power >= TRIAC_POWER_SCALE) {
                 p_ch->cycle_active = true;
-                p_ch->accumulator  = 0;
+                p_ch->accumulator  = triac_channel_idle_phase(dz, ch);
                 p_ch->cycles_fired++;
             }
             /* Normal Modulation: First-Order Sigma-Delta / Bresenham Step */

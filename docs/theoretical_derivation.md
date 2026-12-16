@@ -87,3 +87,31 @@ Our engine uses First-Order Sigma-Delta / 1D Bresenham error diffusion. For setp
 * **Sigma-Delta:** `[1 ON, 3 OFF, 1 ON, 3 OFF, ...]` $\rightarrow$ $f_{\text{envelope}} = \frac{50}{4} = 12.5\,\text{Hz}$.
 
 By maximizing the inter-arrival entropy between conduction cycles, the modulation spectral energy is pushed to higher frequencies where eye sensitivity is radically lower, maintaining $P_{\text{st}} \ll 1.0$ across the full operating range.
+
+---
+
+## 4. Multi-Zone Anti-Coincidence Phase Interleaving
+
+### 4.1 Aggregate Load Coupling in Dual-Zone Systems
+Prior integral-cycle and Sigma-Delta TRIAC controllers (including single-channel solar routers and uncoordinated multi-channel burst controllers) initialize all channels in phase ($E_{0,0} = E_{1,0} = 0$). In a dual-zone heating appliance ($2 \times 2000\,\text{W} = 4000\,\text{W}$), in-phase accumulators fire both zones on identical AC periods when $P_0 = P_1$, causing aggregate grid power to swing between $0\,\text{W}$ and $4000\,\text{W}$ instead of $0\,\text{W}$ and $2000\,\text{W}$ (or a constant $2000\,\text{W}$ at $P_0 = P_1 = 50\%$).
+
+### 4.2 Phase-Interleaved Accumulator Seeding & Phase-Locked Idle Tracking
+For $N_z$ zones with scale $M = 1000$, channel $c \in \{0, \dots, N_z - 1\}$ is seeded at initialization with:
+
+$$E_{c,0} = \left\lfloor \frac{c \cdot M}{N_z} \right\rfloor \quad \text{(for } N_z = 2: \; E_{0,0} = 0, \; E_{1,0} = 500 \text{)}$$
+
+Furthermore, whenever a channel is idle ($P_c = 0$) or saturated ($P_c = M$), its accumulator tracks the active peer's phase offset:
+
+$$E_{1,k} = (E_{0,k} + 500) \bmod 1000$$
+
+**Theorem (Zero Coincidence for $P_0 = P_1 \le 500$):**  
+Because $E_{1,k} \equiv E_{0,k} + 500 \pmod{1000}$ and $P \le 500$, it is impossible for both $E_{0,k-1} + P \ge 1000$ and $E_{1,k-1} + P \ge 1000$ to hold simultaneously. At $P_0 = P_1 = 500$ ($50\% + 50\%$), $C_{0,k} + C_{1,k} \equiv 1$ for every AC period $k$, yielding **zero aggregate power ripple** and **halving peak RMS current** on the distribution feeder.
+
+---
+
+## 5. References & Prior Art
+
+1. **SOBRAEP (2006):** *"Direct Water Heater Power Control For Reduced Harmonics And Flicker Content With Optimized Half-Cycle Power Control"*, Brazilian Power Electronics Journal (Eletrônica de Potência), Nov 2006. Analyzes Cycle-by-Cycle Power Control (CBCPC), DC current imbalance from unequal positive/negative half-cycles, and IEC 61000-3-3 $P_{\text{st}}$ flicker mitigation. ([PDF](https://journal.sobraep.org.br/index.php/rep/article/download/845/766/1489))
+2. **J. Control, Automation & Electrical Systems (2023):** *"Assessment of Phase Control and Time-Proportional Control Schemes for TRIAC Applications"*, Vol. 34(6), pp. 1272–1283, Oct 2023. Evaluates Fourier spectra, sub-/inter-harmonic THD, and compliance of Time-Proportional Control vs. Phase Control with **IEC 61000-3-2**, **CISPR 11**, and **IEC 61000-3-3**. ([ResearchGate](https://www.researchgate.net/publication/374503582_Assessment_of_Phase_Control_and_Time-Proportional_Control_Schemes_for_TRIAC_Applications))
+3. **YaSolR (Yet Another Solar Router):** Open-source ESP32 solar excess diverter implementing First-Order Delta-Sigma modulation with Bresenham's algorithm and Grid Balance Control for anti-flicker cycle stealing. ([Documentation](https://yasolr.carbou.me/overview/))
+4. **Freezydoggo / 6-Channel-I2C-Triac-Output-Module:** Open-source ATtiny1616 multi-channel zero-crossing TRIAC controller supporting Phase-Angle and Burst-Fire modes over I²C. ([GitHub](https://github.com/Freezydoggo/6-Channel-I2C-Triac-Output-Module))

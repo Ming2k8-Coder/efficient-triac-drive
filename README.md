@@ -23,6 +23,7 @@ A production- and research-grade embedded C99 firmware architecture implementing
 * **Hardware-Autonomous 30µs Gate Firing (Timer OPM):** STM32F072 general-purpose timers TIM16 and TIM17 run in **One-Pulse Mode (OPM)**. Once triggered in ~4 clock cycles, the timer hardware clears the gate autonomously after exactly 30 µs without requiring CPU interrupts or burning parasitic energy in the optocoupler.
 * **Dynamic Software Blanking Window ($T_{\text{blank}} \approx 6.5\,\text{ms}$):** Rejects spurious $dI/dt$ and $dV/dt$ inductive spikes on the Zero-Crossing Detector (ZCD) line while tracking grid variations between 45 Hz and 65 Hz.
 * **Race-Free Concurrency Model:** Target setpoints from application threads are latched into shadow registers strictly at full-period boundaries ($h = 0$), completely eliminating partial-cycle distortion.
+* **Multi-Zone Anti-Coincidence Phase Interleaving:** Seeds dual-zone accumulators at $\pi$-offset ($E_{1,0} = M/2$) with phase-locked idle tracking, eliminating simultaneous firing for equal setpoints $\le 50\%$ and achieving zero aggregate load ripple at $50\% + 50\%$.
 
 ---
 
@@ -146,6 +147,7 @@ EfficientTriacDrive/
 └── tests/
     ├── test_dc_bias_simulation.c      # Unit test: 1,000,000 cycle simulation verifying net DC = 0
     ├── test_power_linearity.c         # Unit test: Verify step response across 0.0% to 100.0%
+    ├── test_multizone_interleaving.c  # Unit test: Multi-zone anti-coincidence & zero aggregate ripple
     └── run_simulation.py              # Standalone Python mathematical verification runner
 ```
 
@@ -220,6 +222,15 @@ cmake --build .
 
 ---
 
-## 8. License
+## 8. References & Prior Art
+
+* **SOBRAEP (2006):** *"Direct Water Heater Power Control For Reduced Harmonics And Flicker Content With Optimized Half-Cycle Power Control"*, Brazilian Power Electronics Journal ([PDF](https://journal.sobraep.org.br/index.php/rep/article/download/845/766/1489)) — establishes DC current imbalance and IEC 61000-3-3 $P_{\text{st}}$ sub-harmonic flicker constraints in Cycle-by-Cycle Power Control (CBCPC).
+* **J. Control, Automation & Electrical Systems (2023):** *"Assessment of Phase Control and Time-Proportional Control Schemes for TRIAC Applications"* ([ResearchGate](https://www.researchgate.net/publication/374503582_Assessment_of_Phase_Control_and_Time-Proportional_Control_Schemes_for_TRIAC_Applications)) — benchmarks Fourier spectra, sub-/inter-harmonic THD, and **IEC 61000-3-2 / CISPR 11 / IEC 61000-3-3** compliance of Time-Proportional Control.
+* **YaSolR (Yet Another Solar Router):** Open-source ESP32 solar diverter using First-Order Delta-Sigma modulation with Bresenham's algorithm and Grid Balance Control ([Overview](https://yasolr.carbou.me/overview/)).
+* **Freezydoggo / 6-Channel-I2C-Triac-Output-Module:** Open-source ATtiny1616 zero-crossing TRIAC controller supporting Phase-Angle and Burst-Fire modes over I²C ([GitHub](https://github.com/Freezydoggo/6-Channel-I2C-Triac-Output-Module)).
+
+---
+
+## 9. License
 
 MIT License. Engineered for open academic and commercial power electronics deployment.

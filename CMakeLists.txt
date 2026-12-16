@@ -67,4 +67,14 @@ if(BUILD_TESTS)
         target_link_libraries(test_power_linearity PRIVATE m)
     endif()
     add_test(NAME TestPowerLinearity COMMAND test_power_linearity)
+
+    # 3. Multi-Zone Anti-Coincidence Phase Interleaving Test
+    add_executable(test_multizone_interleaving
+        tests/test_multizone_interleaving.c
+    )
+    target_link_libraries(test_multizone_interleaving PRIVATE triac_core)
+    if(UNIX)
+        target_link_libraries(test_multizone_interleaving PRIVATE m)
+    endif()
+    add_test(NAME TestMultizoneInterleaving COMMAND test_multizone_interleaving)
 endif()
